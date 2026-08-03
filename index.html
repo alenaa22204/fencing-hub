@@ -43,6 +43,9 @@
   header nav .navlink.active{ color:var(--ink); border-color:var(--blue); }
   header .icons{ display:flex; gap:18px; font-size:17px; color:var(--ink); align-items:center; }
   header .icons i{ cursor:pointer; }
+  .cart-icon-wrap{ position:relative; cursor:pointer; display:inline-flex; }
+  .cart-badge{ position:absolute; top:-7px; right:-8px; background:var(--red); color:#fff; font-size:10px; font-weight:600;
+    min-width:16px; height:16px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 3px; }
   .role-switch{ position:relative; }
   .role-menu{ right:0; left:auto; min-width:220px; }
   .role-menu-label{ font-size:10px; color:var(--ink-soft); letter-spacing:0.05em; text-transform:uppercase; padding:6px 10px 4px; margin:0; }
@@ -118,6 +121,10 @@
   .card .brand{ font-size:11px; color:var(--ink-soft); margin:8px 0 1px; }
   .card .name{ font-size:13px; font-weight:600; margin:0; }
   .card .price{ font-size:14px; margin:6px 0 0; }
+  .card-add-row{ display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--bg); }
+  .card-add-row .qty-stepper{ flex-shrink:0; }
+  .btn-add{ flex:1; padding:7px 8px; font-size:11px; font-weight:600; background:var(--blue); color:#fff; border:none; border-radius:20px; cursor:pointer; }
+  .btn-add:hover{ background:var(--blue-deep); }
 
   /* ---- PDP ---- */
   .pdp{ display:flex; gap:36px; padding-top:32px; }
@@ -263,14 +270,15 @@
   <nav>
     <span class="navlink active" data-page="home" onclick="showPage('home',this)">Home</span>
     <span class="navlink" data-page="catalog" onclick="showPage('catalog',this)">Catalog</span>
-    <span class="navlink" data-page="pdp" onclick="showPage('pdp',this)">Product</span>
-    <span class="navlink" data-page="cart" onclick="showPage('cart',this)">Cart</span>
     <span class="navlink" data-page="account" onclick="showPage('account',this)">Account</span>
   </nav>
   <div class="icons">
     <i class="fi fi-sr-search" title="Search"></i>
     <i class="fi fi-sr-heart" title="Wishlist"></i>
-    <i class="fi fi-sr-shopping-cart" title="Cart" onclick="showPage('cart', document.querySelector('[data-page=cart]'))"></i>
+    <span class="cart-icon-wrap" onclick="showPage('cart', null)">
+      <i class="fi fi-sr-shopping-cart" title="Cart"></i>
+      <span id="cartBadge" class="cart-badge" style="display:none">0</span>
+    </span>
     <i class="fi fi-sr-user" title="Account" onclick="handleAccountClick()"></i>
     <span class="role-switch">
       <i class="fi fi-sr-apps" title="Role previews (Brand / Admin / Brand Manager)" onclick="toggleRoleMenu(event)"></i>
@@ -411,7 +419,7 @@
       <div><h4>PRICE</h4><div class="price-row"><input placeholder="Min"><input placeholder="Max"></div></div>
     </div>
     <div class="catalog-main">
-      <div class="catalog-bar"><span class="mono" style="font-size:11px;color:var(--ink-soft)">128 ITEMS</span><span style="font-size:12px;color:var(--ink-soft)">Sort: Popularity</span></div>
+      <div class="catalog-bar"><span class="mono" id="itemCount" style="font-size:11px;color:var(--ink-soft)">Loading…</span><span style="font-size:12px;color:var(--ink-soft)">Sort: Popularity</span></div>
       <div class="product-grid" id="productGrid">
         <p class="bonus-note">Loading products from your catalog…</p>
       </div>
@@ -457,33 +465,34 @@
 <section id="pdp" class="page">
   <div class="pdp">
     <div class="pdp-gallery">
-      <div class="pdp-main"></div>
-      <div class="pdp-thumbs"><div></div><div></div><div></div><div></div></div>
+      <div class="pdp-main" id="pdpMainImg"></div>
+      <div class="pdp-thumbs" id="pdpThumbs"><div></div><div></div><div></div><div></div></div>
     </div>
     <div class="pdp-info">
-      <p class="brand">Nergini</p>
-      <h2>FIE 800N electric jacket</h2>
-      <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
-      <p class="price">€312.00</p>
-      <p class="price-note">Club price applied</p>
+      <p class="brand" id="pdpBrand">—</p>
+      <h2 id="pdpName">—</h2>
+      <span class="status" id="pdpStatus" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+      <p class="price" id="pdpPrice">€0.00</p>
+      <p class="price-note" id="pdpPriceNote">Retail price</p>
 
-      <h4 style="font-size:12px;letter-spacing:0.05em;color:var(--ink-soft);margin:0 0 8px">SIZE</h4>
-      <div class="size-row">
-        <div class="size-box">S</div>
-        <div class="size-box sel">M</div>
-        <div class="size-box">L</div>
-        <div class="size-box">XL</div>
+      <div id="pdpSizeBlock">
+        <h4 style="font-size:12px;letter-spacing:0.05em;color:var(--ink-soft);margin:0 0 8px">SIZE</h4>
+        <p id="pdpSize" style="font-size:14px;font-weight:600;margin:0 0 20px">—</p>
       </div>
-      <p class="size-guide">Size guide</p>
 
       <div class="pdp-cta">
-        <button class="btn btn-primary" onclick="showPage('cart', document.querySelector('[data-page=cart]'))">Add to cart</button>
+        <div class="qty-stepper" id="pdpQtyStepper">
+          <button type="button" onclick="pdpChangeQty(-1)">−</button>
+          <span class="qty-val" id="pdpQty">1</span>
+          <button type="button" onclick="pdpChangeQty(1)">+</button>
+        </div>
+        <button class="btn btn-primary" onclick="addToCartFromPdp()">Add to cart</button>
         <button class="wish-btn">&#9825;</button>
       </div>
 
       <div class="desc">
         <h4>DESCRIPTION</h4>
-        <p>FIE-certified 800N electric jacket for foil and epee, reinforced underarm seams, adjustable side straps.</p>
+        <p id="pdpDesc">—</p>
       </div>
     </div>
   </div>
@@ -494,43 +503,15 @@
   <div class="cart">
     <h1 class="disp">Your order</h1>
 
-    <div class="brand-group">
-      <div class="brand-group-head"><span class="name">Leon Paul</span><span class="ships-tag mono">SHIPS SEPARATELY</span></div>
-      <div class="line-item" data-unit="92">
-        <div class="line-thumb"></div>
-        <div class="info">
-          <p class="n">FIE epee blade</p>
-          <div class="qty-stepper">
-            <button type="button" onclick="changeQty(this,-1)">−</button>
-            <span class="qty-val">2</span>
-            <button type="button" onclick="changeQty(this,1)">+</button>
-          </div>
-        </div>
-        <span class="mono line-total">€184.00</span>
-      </div>
-    </div>
-
-    <div class="brand-group">
-      <div class="brand-group-head"><span class="name">Nergini</span><span class="ships-tag mono">SHIPS SEPARATELY</span></div>
-      <div class="line-item" data-unit="312">
-        <div class="line-thumb"></div>
-        <div class="info">
-          <p class="n">FIE 800N jacket, size M</p>
-          <div class="qty-stepper">
-            <button type="button" onclick="changeQty(this,-1)">−</button>
-            <span class="qty-val">1</span>
-            <button type="button" onclick="changeQty(this,1)">+</button>
-          </div>
-        </div>
-        <span class="mono line-total">€312.00</span>
-      </div>
+    <div id="cartContent">
+      <p class="bonus-note">Your cart is empty. Add items from the catalog.</p>
     </div>
 
     <div class="summary">
-      <div class="summary-row"><span>Items from 2 brands</span><span class="mono" id="itemsTotal">€496.00</span></div>
+      <div class="summary-row"><span>Items</span><span class="mono" id="itemsTotal">€0.00</span></div>
       <div class="summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
-      <div class="summary-total"><span class="disp">Total</span><span class="mono" id="grandTotal">€496.00</span></div>
-      <p class="summary-note">One payment covers both brands. Each ships and tracks its own part of the order.</p>
+      <div class="summary-total"><span class="disp">Total</span><span class="mono" id="grandTotal">€0.00</span></div>
+      <p class="summary-note">One payment covers all brands. Each ships and tracks its own part of the order.</p>
       <button class="btn btn-red">Pay with Stripe</button>
     </div>
   </div>
@@ -743,8 +724,8 @@
   // SUPABASE CONFIG — fill these in with your own project values
   // Supabase dashboard → Project Settings → Data API
   // ============================================================
-  const SUPABASE_URL = 'https://orfaydjpzgjupfuxlpro.supabase.co';       // e.g. https://xyzcompany.supabase.co
-  const SUPABASE_ANON_KEY = 'sb_publishable_dhM9gPA9y2uiQSuPj2Z14g_d1SYCSOS';
+  const SUPABASE_URL = 'YOUR_SUPABASE_URL';       // e.g. https://xyzcompany.supabase.co
+  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
   const ADMIN_EMAIL = 'alenaa22204@gmail.com';
 
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -847,30 +828,225 @@
   }
 
   // ---- Catalog: load real products from Supabase ----
+  let allProducts = [];
+  let cartItems = []; // {id, name, brand, price, qty, img}
+
+  function isClubPricing(){
+    return currentProfile && ['club','brand_manager','admin'].includes(currentProfile.role);
+  }
+  function priceFor(p){
+    return isClubPricing() && p.price_club ? p.price_club : p.price_retail;
+  }
+
   async function loadProducts(){
     const grid = document.getElementById('productGrid');
-    const { data, error } = await sb.from('products').select('*').limit(60);
+    const { data, error } = await sb.from('products').select('*').limit(200);
     if(error){ grid.innerHTML = '<p class="bonus-note">Could not load products: '+error.message+'</p>'; return; }
-    if(!data || data.length === 0){
-      grid.innerHTML = '<p class="bonus-note">No products yet — import your spreadsheet into the products table in Supabase.</p>';
+    allProducts = data || [];
+    initFilters();
+    renderProducts(allProducts);
+  }
+
+  function renderProducts(list){
+    const grid = document.getElementById('productGrid');
+    const countEl = document.getElementById('itemCount');
+    if(countEl) countEl.textContent = list.length + ' ITEMS';
+    if(!list || list.length === 0){
+      grid.innerHTML = '<p class="bonus-note">No products match these filters.</p>';
       return;
     }
-    const isClub = currentProfile && ['club','brand_manager','admin'].includes(currentProfile.role);
-    grid.innerHTML = data.map(p => {
-      const price = isClub && p.price_club ? p.price_club : p.price_retail;
+    grid.innerHTML = list.map(p => {
+      const price = priceFor(p);
       const inStock = (p.stock || 0) > 0;
       const img = p.img_1 ? `background-image:url('${p.img_1}');background-size:cover;background-position:center` : '';
       return `
-        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
-          <div class="thumb" style="${img}"></div>
-          <span class="status" style="color:${inStock ? 'var(--blue)' : 'var(--red)'}">
-            <span class="dot" style="background:${inStock ? 'var(--blue)' : 'var(--red)'}"></span>${inStock ? 'IN STOCK' : 'OUT OF STOCK'}
-          </span>
-          <p class="brand">${p.brand || ''}</p>
-          <p class="name">${p.name || ''}</p>
-          <p class="price mono">€${price != null ? Number(price).toFixed(2) : '—'}</p>
+        <div class="card">
+          <div onclick="openProduct('${p.id}')">
+            <div class="thumb" style="${img}"></div>
+            <span class="status" style="color:${inStock ? 'var(--blue)' : 'var(--red)'}">
+              <span class="dot" style="background:${inStock ? 'var(--blue)' : 'var(--red)'}"></span>${inStock ? 'IN STOCK' : 'OUT OF STOCK'}
+            </span>
+            <p class="brand">${p.brand || ''}</p>
+            <p class="name">${p.name || ''}</p>
+            <p class="price mono">€${price != null ? Number(price).toFixed(2) : '—'}</p>
+          </div>
+          <div class="card-add-row" onclick="event.stopPropagation()">
+            <div class="qty-stepper">
+              <button type="button" onclick="cardChangeQty(this,-1)">−</button>
+              <span class="qty-val">1</span>
+              <button type="button" onclick="cardChangeQty(this,1)">+</button>
+            </div>
+            <button class="btn-add" onclick="addToCartFromCard(this,'${p.id}')">+ Cart</button>
+          </div>
         </div>`;
     }).join('');
+  }
+
+  function cardChangeQty(btn, delta){
+    const row = btn.closest('.card-add-row');
+    const valEl = row.querySelector('.qty-val');
+    let q = parseInt(valEl.textContent,10) + delta;
+    if(q < 1) q = 1;
+    valEl.textContent = q;
+  }
+
+  function addToCartFromCard(btn, id){
+    const row = btn.closest('.card-add-row');
+    const qty = parseInt(row.querySelector('.qty-val').textContent,10);
+    const p = allProducts.find(x => x.id === id);
+    if(!p) return;
+    addToCart(p, qty);
+    row.querySelector('.qty-val').textContent = '1';
+  }
+
+  function addToCart(p, qty){
+    const price = priceFor(p);
+    const existing = cartItems.find(i => i.id === p.id);
+    if(existing){ existing.qty += qty; }
+    else { cartItems.push({ id: p.id, name: p.name, brand: p.brand, price: price, qty: qty, img: p.img_1 }); }
+    updateCartBadge();
+    renderCart();
+  }
+
+  function updateCartBadge(){
+    const count = cartItems.reduce((s,i) => s + i.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+  }
+
+  function renderCart(){
+    const box = document.getElementById('cartContent');
+    if(!box) return;
+    if(cartItems.length === 0){
+      box.innerHTML = '<p class="bonus-note">Your cart is empty. Add items from the catalog.</p>';
+      return;
+    }
+    const byBrand = {};
+    cartItems.forEach(i => { (byBrand[i.brand || 'Other'] = byBrand[i.brand || 'Other'] || []).push(i); });
+    let total = 0;
+    const groups = Object.keys(byBrand).map(brand => {
+      const rows = byBrand[brand].map(i => {
+        total += i.price * i.qty;
+        return `
+          <div class="line-item" data-id="${i.id}" data-unit="${i.price}">
+            <div class="line-thumb" style="${i.img ? `background-image:url('${i.img}');background-size:cover;background-position:center` : ''}"></div>
+            <div class="info">
+              <p class="n">${i.name}</p>
+              <div class="qty-stepper">
+                <button type="button" onclick="changeQty(this,-1)">−</button>
+                <span class="qty-val">${i.qty}</span>
+                <button type="button" onclick="changeQty(this,1)">+</button>
+              </div>
+            </div>
+            <span class="mono line-total">€${(i.price*i.qty).toFixed(2)}</span>
+          </div>`;
+      }).join('');
+      return `
+        <div class="brand-group">
+          <div class="brand-group-head"><span class="name">${brand}</span><span class="ships-tag mono">SHIPS SEPARATELY</span></div>
+          ${rows}
+        </div>`;
+    }).join('');
+    box.innerHTML = groups;
+    document.getElementById('itemsTotal').textContent = '€' + total.toFixed(2);
+    document.getElementById('grandTotal').textContent = '€' + total.toFixed(2);
+  }
+
+  // ---- Filters ----
+  function initFilters(){
+    const filterBoxes = document.querySelectorAll('.filters input[type=checkbox]');
+    const catDiv = document.querySelector('.filters > div:first-of-type');
+    if(catDiv){
+      catDiv.querySelectorAll('input[type=checkbox]').forEach(cb => {
+        const inSummary = !!cb.closest('summary');
+        let n = 0, cur = cb.parentElement;
+        while(cur){ if(cur.tagName === 'DETAILS') n++; cur = cur.parentElement; }
+        const depth = inSummary ? n : n + 1;
+        cb.dataset.field = depth === 1 ? 'category' : depth === 2 ? 'sub_category' : 'sub_sub_category';
+        cb.dataset.value = cb.parentElement.textContent.trim();
+      });
+    }
+    // BRAND / LEVEL / AGE / GENDER divs — in order after category
+    const otherDivs = document.querySelectorAll('.filters > div');
+    otherDivs.forEach(div => {
+      const h4 = div.querySelector('h4');
+      if(!h4) return;
+      const label = h4.textContent.trim().toLowerCase();
+      const fieldMap = { brand:'brand', level:'level', age:'age', gender:'gender' };
+      if(fieldMap[label]){
+        div.querySelectorAll('label.leaf input[type=checkbox]').forEach(cb => {
+          cb.dataset.field = fieldMap[label];
+          cb.dataset.value = cb.parentElement.textContent.trim();
+        });
+      }
+    });
+    filterBoxes.forEach(cb => cb.addEventListener('change', applyFilters));
+    const priceInputs = document.querySelectorAll('.filters .price-row input');
+    priceInputs.forEach(inp => inp.addEventListener('input', applyFilters));
+  }
+
+  function applyFilters(){
+    const checked = document.querySelectorAll('.filters input[type=checkbox]:checked');
+    const byField = {};
+    checked.forEach(cb => {
+      if(!cb.dataset.field) return;
+      (byField[cb.dataset.field] = byField[cb.dataset.field] || []).push(cb.dataset.value);
+    });
+    const priceInputs = document.querySelectorAll('.filters .price-row input');
+    const min = priceInputs[0] && priceInputs[0].value ? parseFloat(priceInputs[0].value) : null;
+    const max = priceInputs[1] && priceInputs[1].value ? parseFloat(priceInputs[1].value) : null;
+
+    const filtered = allProducts.filter(p => {
+      for(const field of ['category','sub_category','sub_sub_category','brand','level','age','gender']){
+        if(byField[field] && byField[field].length && !byField[field].includes(p[field])) return false;
+      }
+      const price = priceFor(p);
+      if(min != null && price < min) return false;
+      if(max != null && price > max) return false;
+      return true;
+    });
+    renderProducts(filtered);
+  }
+
+  // ---- PDP ----
+  let currentPdpProduct = null;
+  function openProduct(id){
+    const p = allProducts.find(x => x.id === id);
+    if(!p) return;
+    currentPdpProduct = p;
+    document.getElementById('pdpBrand').textContent = p.brand || '';
+    document.getElementById('pdpName').textContent = p.name || '';
+    const price = priceFor(p);
+    document.getElementById('pdpPrice').textContent = '€' + (price != null ? Number(price).toFixed(2) : '—');
+    document.getElementById('pdpPriceNote').textContent = isClubPricing() ? 'Club price applied' : 'Retail price';
+    document.getElementById('pdpDesc').textContent = p.description || 'No description yet.';
+    const inStock = (p.stock || 0) > 0;
+    document.getElementById('pdpStatus').style.color = inStock ? 'var(--blue)' : 'var(--red)';
+    document.getElementById('pdpStatus').innerHTML = `<span class="dot" style="background:${inStock ? 'var(--blue)' : 'var(--red)'}"></span>${inStock ? 'IN STOCK' : 'OUT OF STOCK'}`;
+    const sizeBlock = document.getElementById('pdpSizeBlock');
+    if(p.size){ sizeBlock.style.display = 'block'; document.getElementById('pdpSize').textContent = p.size; }
+    else { sizeBlock.style.display = 'none'; }
+    const mainImg = document.getElementById('pdpMainImg');
+    mainImg.style.backgroundImage = p.img_1 ? `url('${p.img_1}')` : '';
+    mainImg.style.backgroundSize = 'cover'; mainImg.style.backgroundPosition = 'center';
+    const thumbsWrap = document.getElementById('pdpThumbs');
+    const imgs = [p.img_2,p.img_3,p.img_4,p.img_5].filter(Boolean);
+    thumbsWrap.innerHTML = (imgs.length ? imgs : ['','','','']).slice(0,4).map(src =>
+      `<div style="${src ? `background-image:url('${src}');background-size:cover;background-position:center` : ''}"></div>`).join('');
+    document.getElementById('pdpQty').textContent = '1';
+    showPage('pdp', null);
+  }
+  function pdpChangeQty(delta){
+    const el = document.getElementById('pdpQty');
+    let q = parseInt(el.textContent,10) + delta;
+    if(q < 1) q = 1;
+    el.textContent = q;
+  }
+  function addToCartFromPdp(){
+    if(!currentPdpProduct) return;
+    const qty = parseInt(document.getElementById('pdpQty').textContent,10);
+    addToCart(currentPdpProduct, qty);
   }
 
   sb.auth.onAuthStateChange((_event, _session) => { refreshSession(); });
@@ -886,21 +1062,13 @@
 
   function changeQty(btn, delta){
     const item = btn.closest('.line-item');
-    const valEl = item.querySelector('.qty-val');
-    let qty = parseInt(valEl.textContent, 10) + delta;
-    if(qty < 1) qty = 1;
-    valEl.textContent = qty;
-    const unit = parseFloat(item.dataset.unit);
-    item.querySelector('.line-total').textContent = '€' + (unit * qty).toFixed(2);
-    recalcCartSummary();
-  }
-  function recalcCartSummary(){
-    let total = 0;
-    document.querySelectorAll('#cart .line-item').forEach(li => {
-      total += parseFloat(li.dataset.unit) * parseInt(li.querySelector('.qty-val').textContent, 10);
-    });
-    document.getElementById('itemsTotal').textContent = '€' + total.toFixed(2);
-    document.getElementById('grandTotal').textContent = '€' + total.toFixed(2);
+    const id = item.dataset.id;
+    const cartItem = cartItems.find(i => i.id === id);
+    if(!cartItem) return;
+    cartItem.qty += delta;
+    if(cartItem.qty < 1) cartItem.qty = 1;
+    updateCartBadge();
+    renderCart();
   }
 
   function toggleRoleMenu(e){
