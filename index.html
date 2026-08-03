@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fencing Hub — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.0.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+<style>
+  :root{
+    --blue:#0055A4; --blue-deep:#00306B; --red:#EF4135; --red-bg:#FCEAE8;
+    --white:#FFFFFF; --bg:#F6F7FA; --ink:#0F2350; --ink-soft:#5B6B85;
+    --steel:#DCE1E8; --steel-line:#AEB8C6; --gold:#B4863A; --gold-bg:#F7F0E4;
+    --blue-bg:#E8F0FA;
+    --radius:14px; --radius-sm:10px;
+    --shadow:0 6px 20px rgba(15,35,80,0.06); --shadow-hover:0 12px 28px rgba(15,35,80,0.11);
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:'Inter',sans-serif; color:var(--ink); background:var(--bg); }
+  .disp{ font-family:'Sora',sans-serif; letter-spacing:-0.01em; font-weight:700; }
+  .mono{ font-family:'IBM Plex Mono',monospace; }
+  a{ text-decoration:none; color:inherit; }
+  img,button,input{ font-family:inherit; }
+
+  /* ---- Header ---- */
+  header{ position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px; background:var(--white); border-bottom:1px solid var(--steel); }
+  .logo{ font-size:19px; letter-spacing:-0.01em; display:flex; align-items:center; gap:10px; position:relative; }
+  .flag-trigger{ display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:8px; cursor:pointer;
+    border:1px solid var(--steel); font-size:16px; transition:box-shadow .15s, border-color .15s; background:var(--white); }
+  .flag-trigger:hover{ box-shadow:var(--shadow-hover); border-color:var(--blue); }
+  .lang-menu{ position:absolute; top:36px; left:0; background:var(--white); border:1px solid var(--steel); border-radius:var(--radius-sm);
+    box-shadow:var(--shadow-hover); padding:6px; display:none; min-width:160px; z-index:30; }
+  .lang-menu.open{ display:block; }
+  .lang-opt{ display:flex; align-items:center; gap:10px; padding:8px 10px; font-size:13px; font-weight:500;
+    border-radius:7px; cursor:pointer; text-transform:none; letter-spacing:0; }
+  .lang-opt .flag-emoji{ font-size:16px; }
+  .lang-opt:hover{ background:var(--bg); }
+  .lang-opt.active{ color:var(--blue); font-weight:600; }
+  header nav{ display:flex; align-items:center; gap:26px; font-size:13px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.03em; }
+  header nav .navlink{ cursor:pointer; padding-bottom:2px; border-bottom:2px solid transparent; }
+  header nav .navlink.active{ color:var(--ink); border-color:var(--blue); }
+  header .icons{ display:flex; gap:18px; font-size:17px; color:var(--ink); align-items:center; }
+  header .icons i{ cursor:pointer; }
+  .role-switch{ position:relative; }
+  .role-menu{ right:0; left:auto; min-width:220px; }
+  .role-menu-label{ font-size:10px; color:var(--ink-soft); letter-spacing:0.05em; text-transform:uppercase; padding:6px 10px 4px; margin:0; }
+
+  /* ---- Piste divider (signature element) ---- */
+  .piste-rule{ position:relative; height:6px; background:var(--steel); margin:0 32px; }
+  .piste-rule::before,.piste-rule::after{ content:''; position:absolute; top:-7px; width:2px; height:20px; background:var(--steel-line); }
+  .piste-rule::before{ left:14%; } .piste-rule::after{ right:14%; }
+  .piste-rule .center{ position:absolute; left:50%; top:-9px; width:3px; height:24px; background:var(--blue); transform:translateX(-50%); }
+
+  /* ---- Page sections ---- */
+  .page{ display:none; max-width:1080px; margin:0 auto; padding:0 32px 64px; }
+  .page.active{ display:block; }
+
+  /* ---- Home ---- */
+  .hero{ padding:64px 0 44px; text-align:center; }
+  .eyebrow{ font-size:11px; color:var(--blue); letter-spacing:0.14em; margin:0 0 16px; }
+  .hero h1{ font-size:52px; line-height:1.02; margin:0 0 18px; }
+  .hero p{ font-size:15px; color:var(--ink-soft); max-width:460px; margin:0 auto 28px; }
+  .btn-row{ display:flex; gap:12px; justify-content:center; }
+  .btn{ padding:13px 26px; font-size:13px; font-weight:600; border-radius:999px; cursor:pointer; letter-spacing:0.01em; border:none; transition:box-shadow .15s, transform .15s; }
+  .btn:hover{ box-shadow:var(--shadow-hover); transform:translateY(-1px); }
+  .btn-primary{ background:var(--blue); color:#fff; }
+  .btn-primary:hover{ background:var(--blue-deep); }
+  .btn-outline{ background:transparent; color:var(--ink); border:1.5px solid var(--ink); }
+  .btn-red{ background:var(--red); color:#fff; }
+
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); padding:44px 0; }
+  .steps div{ text-align:center; padding:0 20px; }
+  .steps div + div{ border-left:1px solid var(--steel); }
+  .steps .tag{ font-size:11px; letter-spacing:0.1em; margin:0 0 10px; }
+  .steps p{ font-size:14px; margin:0; }
+
+  .section-label{ font-size:15px; color:var(--ink-soft); margin:0 0 18px; letter-spacing:0.05em; }
+  .cat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding-bottom:40px; }
+  .cat-card{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); padding:26px 10px; text-align:center; cursor:pointer; box-shadow:var(--shadow); transition:box-shadow .15s, transform .15s; }
+  .cat-card:hover{ box-shadow:var(--shadow-hover); transform:translateY(-2px); }
+  .cat-card svg{ width:28px; height:28px; }
+  .cat-card p{ font-size:12px; font-weight:600; margin:12px 0 0; }
+
+  .brand-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; padding-bottom:56px; }
+  .brand-card{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); height:60px; box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; color:var(--ink-soft); cursor:pointer; transition:box-shadow .15s, transform .15s; }
+  .brand-card:hover{ box-shadow:var(--shadow-hover); transform:translateY(-2px); color:var(--ink); }
+
+  /* ---- Catalog ---- */
+  .catalog-layout{ display:flex; gap:32px; padding-top:32px; align-items:flex-start; }
+  .filters{ width:220px; flex-shrink:0; display:flex; flex-direction:column; gap:22px; max-height:calc(100vh - 140px); overflow-y:auto; padding-right:6px; }
+  .filters h4{ font-size:11px; letter-spacing:0.08em; margin:0 0 10px; color:var(--ink-soft); }
+  .filters label.leaf{ display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-soft); padding:4px 0; cursor:pointer; }
+  .filters label.leaf.top{ font-weight:600; color:var(--ink); }
+  .filters label input[type=checkbox]{ accent-color:var(--blue); width:14px; height:14px; flex-shrink:0; }
+  .filters details{ font-size:13px; margin-bottom:2px; }
+  .filters details > summary{ cursor:pointer; list-style:none; padding:6px 0; font-weight:600; color:var(--ink); display:flex; align-items:center; gap:7px; }
+  .filters details > summary input[type=checkbox]{ accent-color:var(--blue); width:14px; height:14px; flex-shrink:0; cursor:pointer; }
+  .filters details > summary::-webkit-details-marker{ display:none; }
+  .filters details > summary::after{ content:'›'; margin-left:auto; display:inline-block; transition:transform .15s; color:var(--ink-soft); }
+  .filters details[open] > summary::after{ transform:rotate(90deg); }
+  .filters details details{ margin-left:12px; }
+  .filters details details > summary{ font-weight:500; font-size:12.5px; color:var(--ink-soft); }
+  .filters details label{ display:flex; align-items:center; gap:8px; margin-left:24px; font-size:12.5px; color:var(--ink-soft); padding:3px 0; cursor:pointer; }
+  .filters .price-row{ display:flex; gap:6px; }
+  .filters input[type=text],.filters input:not([type]){ width:100%; font-size:12px; padding:8px 10px; border:1px solid var(--steel); border-radius:var(--radius-sm); }
+
+  .catalog-main{ flex:1; min-width:0; }
+  .catalog-bar{ display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--steel); padding-bottom:12px; margin-bottom:16px; }
+  .product-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .card{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); padding:14px; cursor:pointer; transition:box-shadow .15s, transform .15s; box-shadow:var(--shadow); }
+  .card:hover{ box-shadow:var(--shadow-hover); transform:translateY(-2px); }
+  .thumb{ width:100%; aspect-ratio:1; background:var(--bg); border-radius:var(--radius-sm); margin-bottom:10px; }
+  .status{ font-size:10px; display:inline-flex; align-items:center; gap:5px; }
+  .dot{ width:7px; height:7px; border-radius:50%; }
+  .card .brand{ font-size:11px; color:var(--ink-soft); margin:8px 0 1px; }
+  .card .name{ font-size:13px; font-weight:600; margin:0; }
+  .card .price{ font-size:14px; margin:6px 0 0; }
+
+  /* ---- PDP ---- */
+  .pdp{ display:flex; gap:36px; padding-top:32px; }
+  .pdp-gallery{ width:340px; flex-shrink:0; }
+  .pdp-main{ width:100%; aspect-ratio:1; background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); margin-bottom:10px; box-shadow:var(--shadow); }
+  .pdp-thumbs{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .pdp-thumbs div{ aspect-ratio:1; background:var(--white); border:1px solid var(--steel); border-radius:var(--radius-sm); }
+  .pdp-info{ flex:1; }
+  .pdp-info .brand{ color:var(--blue); font-size:13px; font-weight:600; margin:0 0 6px; }
+  .pdp-info h2{ font-size:24px; margin:0 0 8px; }
+  .pdp-info .price{ font-size:22px; font-weight:600; margin:16px 0 2px; }
+  .pdp-info .price-note{ font-size:12px; color:var(--ink-soft); margin:0 0 22px; }
+  .size-row{ display:flex; gap:8px; margin-bottom:8px; }
+  .size-box{ border:1px solid var(--steel-line); border-radius:6px; padding:8px 16px; font-size:13px; cursor:pointer; }
+  .size-box.sel{ border:2px solid var(--blue); color:var(--blue); font-weight:600; }
+  .size-guide{ font-size:12px; color:var(--blue); margin:0 0 24px; cursor:pointer; }
+  .pdp-cta{ display:flex; gap:10px; margin-bottom:24px; }
+  .pdp-cta .btn-primary{ flex:1; }
+  .wish-btn{ width:44px; background:var(--white); border:1px solid var(--steel-line); border-radius:var(--radius); cursor:pointer; }
+  .desc{ border-top:1px solid var(--steel); padding-top:16px; }
+  .desc h4{ font-size:12px; letter-spacing:0.05em; color:var(--ink-soft); margin:0 0 6px; }
+  .desc p{ font-size:13px; color:var(--ink-soft); margin:0; line-height:1.5; }
+
+  /* ---- Cart ---- */
+  .cart{ max-width:560px; margin:0 auto; padding-top:32px; }
+  .cart h1{ font-size:26px; margin:0 0 20px; }
+  .brand-group{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow); }
+  .brand-group-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .brand-group-head span.name{ font-weight:600; font-size:14px; }
+  .ships-tag{ font-size:10px; color:var(--ink-soft); border:1px solid var(--steel); border-radius:20px; padding:3px 10px; letter-spacing:0.03em; }
+  .line-item{ display:flex; gap:14px; padding-top:10px; border-top:1px solid var(--bg); align-items:center; }
+  .line-thumb{ width:48px; height:48px; background:var(--bg); border-radius:6px; flex-shrink:0; }
+  .line-item .info{ flex:1; }
+  .line-item .info p{ margin:0; }
+  .line-item .info .n{ font-size:13px; margin-bottom:6px; }
+  .qty-stepper{ display:inline-flex; align-items:center; gap:0; border:1px solid var(--steel); border-radius:20px; overflow:hidden; }
+  .qty-stepper button{ width:24px; height:24px; border:none; background:var(--bg); color:var(--ink); font-size:14px; cursor:pointer; line-height:1; }
+  .qty-stepper button:hover{ background:var(--steel); }
+  .qty-stepper .qty-val{ min-width:22px; text-align:center; font-size:12px; font-family:'IBM Plex Mono',monospace; }
+
+  .summary{ background:var(--blue-deep); color:#fff; border-radius:var(--radius); padding:22px 24px; margin-top:22px; box-shadow:var(--shadow-hover); }
+  .summary-row{ display:flex; justify-content:space-between; font-size:12px; color:#B9C7DC; margin-bottom:8px; }
+  .summary-total{ display:flex; justify-content:space-between; font-size:18px; font-weight:600; padding-top:14px; margin-top:6px; border-top:1px solid #2D5487; }
+  .summary-note{ font-size:11px; color:#8FA3C0; margin:14px 0 18px; line-height:1.4; }
+  .summary .btn{ width:100%; }
+
+  /* ---- Account ---- */
+  .account{ max-width:900px; margin:0 auto; padding-top:32px; }
+  .account h1{ font-size:26px; margin:0 0 20px; }
+  .account-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+  .acc-card{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); padding:20px 22px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .acc-card h4{ font-size:13px; letter-spacing:0.02em; margin:0 0 14px; display:flex; align-items:center; gap:8px; }
+  .tagpill{ font-size:10px; font-weight:500; color:var(--ink-soft); background:var(--bg); border-radius:20px; padding:3px 9px; letter-spacing:0.03em; text-transform:uppercase; }
+  .acc-row{ display:flex; justify-content:space-between; gap:16px; font-size:13px; padding:8px 0; border-top:1px solid var(--bg); }
+  .acc-row:first-of-type{ border-top:none; }
+  .acc-row .k{ color:var(--ink-soft); }
+  .acc-row .v{ font-weight:500; text-align:right; }
+  .acc-edit{ margin-top:14px; padding:9px 18px; font-size:12px; }
+
+  .doc-row{ display:flex; align-items:center; gap:10px; font-size:13px; padding:9px 0; border-top:1px solid var(--bg); }
+  .doc-row:first-of-type{ border-top:none; }
+  .doc-row i{ color:var(--blue); font-size:15px; }
+  .doc-row span:nth-child(2){ flex:1; }
+  .doc-status{ font-size:11px; color:var(--blue); background:var(--blue-bg); border-radius:20px; padding:3px 10px; }
+
+  .bonus-card{ background:var(--blue-deep); color:#fff; }
+  .bonus-card h4{ color:#B9C7DC; }
+  .bonus-amount{ font-size:32px; font-weight:600; margin:0 0 8px; }
+  .bonus-note{ font-size:12px; color:#8FA3C0; margin:0; line-height:1.5; }
+
+  .order-row{ padding:12px 0; border-top:1px solid var(--bg); }
+  .order-row:first-of-type{ border-top:none; }
+  .order-id{ font-size:12px; margin:0; }
+  .order-date{ font-size:12px; color:var(--ink-soft); margin:2px 0 8px; }
+  .order-statuses{ display:flex; flex-direction:column; gap:4px; }
+  .order-statuses .status{ font-size:11px; }
+
+  @media (max-width:720px){
+    .account-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ---- Brand page ---- */
+  .brand-page{ padding-top:32px; }
+  .brand-banner{ background:var(--white); border:1px solid var(--steel); border-radius:var(--radius); padding:36px; margin-bottom:20px; box-shadow:var(--shadow); }
+  .brand-banner h1{ font-size:30px; margin:6px 0 10px; }
+  .brand-banner p{ font-size:14px; color:var(--ink-soft); max-width:520px; margin:0; }
+  .brand-cats{ display:flex; gap:10px; margin-bottom:36px; flex-wrap:wrap; }
+
+  /* ---- Dashboards ---- */
+  .dash{ padding-top:28px; }
+  .role-banner{ font-size:11px; color:var(--blue); letter-spacing:0.1em; margin:0 0 6px; }
+  .dash h1{ font-size:26px; margin:0 0 22px; }
+  .dash-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:20px; align-items:start; }
+  .acc-col-stack{ display:flex; flex-direction:column; }
+  .dash .doc-row{ gap:12px; }
+  .dash .doc-row span:first-child{ flex:1; }
+
+  @media (max-width:720px){
+    .dash-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ---- Auth modal ---- */
+  .auth-overlay{ display:none; position:fixed; inset:0; background:rgba(15,35,80,0.35); z-index:100; align-items:center; justify-content:center; }
+  .auth-overlay.open{ display:flex; }
+  .auth-modal{ background:var(--white); border-radius:var(--radius); padding:28px; width:320px; box-shadow:var(--shadow-hover); }
+  .auth-tabs{ display:flex; gap:20px; margin-bottom:18px; border-bottom:1px solid var(--steel); }
+  .auth-tab{ font-size:13px; font-weight:600; color:var(--ink-soft); padding-bottom:10px; cursor:pointer; border-bottom:2px solid transparent; }
+  .auth-tab.active{ color:var(--ink); border-color:var(--blue); }
+  .auth-input{ width:100%; padding:10px 12px; font-size:13px; border:1px solid var(--steel); border-radius:var(--radius-sm); margin-bottom:10px; }
+  .auth-msg{ font-size:12px; margin:10px 0 0; min-height:14px; }
+  .auth-msg.error{ color:var(--red); }
+  .auth-msg.ok{ color:var(--blue); }
+  .auth-note{ font-size:11px; color:var(--ink-soft); line-height:1.5; margin:10px 0 0; }
+  .session-bar{ font-size:12px; color:var(--ink-soft); padding:6px 32px; background:var(--bg); text-align:right; }
+  .session-bar b{ color:var(--ink); }
+  .session-bar a{ color:var(--red); cursor:pointer; margin-left:10px; }
+
+  footer{ border-top:1px solid var(--steel); padding:36px 32px; margin-top:24px; text-align:center; font-size:12px; color:var(--ink-soft); }
+
+  @media (max-width:720px){
+    .cat-grid,.brand-grid,.product-grid{ grid-template-columns:repeat(2,1fr); }
+    .catalog-layout,.pdp{ flex-direction:column; }
+    .filters{ width:100%; flex-direction:row; flex-wrap:wrap; gap:20px; }
+    header nav{ display:none; }
+    .hero h1{ font-size:36px; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span id="flagTrigger" class="flag-trigger" onclick="toggleLangMenu(event)">🇬🇧</span>
+    <div id="langMenu" class="lang-menu">
+      <div class="lang-opt active" onclick="setLanguage('EN','🇬🇧', this)"><span class="flag-emoji">🇬🇧</span> English</div>
+      <div class="lang-opt" onclick="setLanguage('FR','🇫🇷', this)"><span class="flag-emoji">🇫🇷</span> Français</div>
+      <div class="lang-opt" onclick="setLanguage('IT','🇮🇹', this)"><span class="flag-emoji">🇮🇹</span> Italiano</div>
+      <div class="lang-opt" onclick="setLanguage('ES','🇪🇸', this)"><span class="flag-emoji">🇪🇸</span> Español</div>
+    </div>
+    <span class="disp">Fencing Hub</span>
+  </div>
+  <nav>
+    <span class="navlink active" data-page="home" onclick="showPage('home',this)">Home</span>
+    <span class="navlink" data-page="catalog" onclick="showPage('catalog',this)">Catalog</span>
+    <span class="navlink" data-page="pdp" onclick="showPage('pdp',this)">Product</span>
+    <span class="navlink" data-page="cart" onclick="showPage('cart',this)">Cart</span>
+    <span class="navlink" data-page="account" onclick="showPage('account',this)">Account</span>
+  </nav>
+  <div class="icons">
+    <i class="fi fi-sr-search" title="Search"></i>
+    <i class="fi fi-sr-heart" title="Wishlist"></i>
+    <i class="fi fi-sr-shopping-cart" title="Cart" onclick="showPage('cart', document.querySelector('[data-page=cart]'))"></i>
+    <i class="fi fi-sr-user" title="Account" onclick="handleAccountClick()"></i>
+    <span class="role-switch">
+      <i class="fi fi-sr-apps" title="Role previews (Brand / Admin / Brand Manager)" onclick="toggleRoleMenu(event)"></i>
+      <div id="roleMenu" class="lang-menu role-menu">
+        <p class="role-menu-label">Preview role-gated pages</p>
+        <div class="lang-opt" onclick="showPage('brand', null)">Brand page — Leon Paul</div>
+        <div class="lang-opt" onclick="showPage('brandmanager', null)">Brand Manager dashboard</div>
+        <div class="lang-opt" onclick="showPage('admin', null)">Admin dashboard</div>
+      </div>
+    </span>
+  </div>
+</header>
+
+<div id="sessionBar" class="session-bar" style="display:none">
+  Signed in as <b id="sessionEmail"></b> · role: <b id="sessionRole"></b>
+  <a onclick="doLogout()">Log out</a>
+</div>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="page active">
+  <div class="hero">
+    <p class="eyebrow mono">ONE ORDER · EVERY BRAND · DIRECT TO YOU</p>
+    <h1>All of fencing,<br>on one piste.</h1>
+    <p>Mix gear from every supplier into a single order. We route it to the right brands — they ship straight to you.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Browse catalog</button>
+      <button class="btn btn-outline">See brands</button>
+    </div>
+  </div>
+
+  <div class="piste-rule"><div class="center"></div></div>
+
+  <div class="steps">
+    <div><p class="tag mono" style="color:var(--steel-line)">EN GARDE</p><p>Pick items from any brand — jacket from one, blades from another.</p></div>
+    <div><p class="tag mono" style="color:var(--steel-line)">PRÊT</p><p>Place one order, pay once through a single checkout.</p></div>
+    <div><p class="tag mono" style="color:var(--blue)">ALLEZ</p><p>Each brand ships directly, with its own tracking.</p></div>
+  </div>
+
+  <p class="disp section-label">Shop by category</p>
+  <div class="cat-grid">
+    <div class="cat-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">
+      <svg viewBox="0 0 24 24" fill="var(--blue)"><path d="M9.5 2c-.3 0-.6.1-.8.3L5 5C3.3 5.7 2 7.4 2 9.3V11c0 .6.4 1 1 1h2v9c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-9h2c.6 0 1-.4 1-1V9.3c0-1.9-1.3-3.6-3-4.3l-3.7-2.7c-.2-.2-.5-.3-.8-.3h-1c0 1.4-1.1 2.5-2.5 2.5S9.5 3.4 9.5 2z"/></svg>
+      <p>Uniforms</p>
+    </div>
+    <div class="cat-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">
+      <svg viewBox="0 0 24 24" fill="var(--blue)"><path d="M12 2C7 2 3.5 5.5 3.5 10.5c0 2.6 1.1 4.4 2.3 6l1 5c.1.6.6 1 1.2 1h8c.6 0 1.1-.4 1.2-1l1-5c1.2-1.6 2.3-3.4 2.3-6C20.5 5.5 17 2 12 2zm-3.5 9a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm7 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg>
+      <p>Masks</p>
+    </div>
+    <div class="cat-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L17 7"/><path d="M14.5 4.5l5 5"/><path d="M19 4l1.5 1.5-1.5 1.5"/><circle cx="4.5" cy="19.5" r="1.4" fill="var(--blue)" stroke="none"/></svg>
+      <p>Weapons</p>
+    </div>
+    <div class="cat-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">
+      <svg viewBox="0 0 24 24" fill="var(--blue)"><path d="M9 7V6a3 3 0 016 0v1h3a1 1 0 011 1v11a2 2 0 01-2 2H7a2 2 0 01-2-2V8a1 1 0 011-1h3zm2 0h2V6a1 1 0 00-2 0v1z"/></svg>
+      <p>Bags</p>
+    </div>
+  </div>
+
+  <p class="disp section-label">Brands on the piste</p>
+  <div class="brand-grid">
+    <div class="brand-card" onclick="showPage('brand', null)">Leon Paul</div>
+    <div class="brand-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Nergini</div>
+    <div class="brand-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Absolute</div>
+    <div class="brand-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Allstar</div>
+    <div class="brand-card" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">PBT</div>
+  </div>
+</section>
+
+<!-- ============ CATALOG ============ -->
+<section id="catalog" class="page">
+  <div class="catalog-layout">
+    <div class="filters">
+      <div>
+        <h4>CATEGORY</h4>
+
+        <details open><summary><input type="checkbox" onclick="event.stopPropagation()"> Clothing &amp; Footwear</summary>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Uniforms</summary><label><input type="checkbox">FIE 800N</label><label><input type="checkbox">350N</label><label><input type="checkbox">Printing</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Electric Jackets</summary><label><input type="checkbox">Foil</label><label><input type="checkbox">Sabre</label><label><input type="checkbox">Printing &amp; Accessories</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Protective Equipment</summary><label><input type="checkbox">Underplastrons</label><label><input type="checkbox">Chest Protectors</label><label><input type="checkbox">Other Protective Equipment</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Footwear</summary><label><input type="checkbox">Shoes</label><label><input type="checkbox">Socks</label><label><input type="checkbox">Others</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Gloves</summary><label><input type="checkbox">Foil/Epee</label><label><input type="checkbox">Sabre</label><label><input type="checkbox">Accessories</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Training &amp; Leisure</summary><label><input type="checkbox">T-shirts</label><label><input type="checkbox">Training Accessories</label></details>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Masks</summary>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Epee</summary><label><input type="checkbox">FIE 1600N</label><label><input type="checkbox">350N</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Foil</summary><label><input type="checkbox">FIE 1600N</label><label><input type="checkbox">350N</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Sabre</summary><label><input type="checkbox">FIE 1600N</label><label><input type="checkbox">350N</label></details>
+          <label class="leaf"><input type="checkbox">Vario</label>
+          <label class="leaf"><input type="checkbox">Accessories</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Weapons</summary>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Epee</summary><label><input type="checkbox">Complete Epees</label><label><input type="checkbox">Epee Blades</label><label><input type="checkbox">Grips &amp; More</label><label><input type="checkbox">Guards &amp; More</label><label><input type="checkbox">Points &amp; More</label><label><input type="checkbox">Body Wires &amp; More</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Foil</summary><label><input type="checkbox">Complete Foils</label><label><input type="checkbox">Foil Blades</label><label><input type="checkbox">Grips &amp; More</label><label><input type="checkbox">Guards &amp; More</label><label><input type="checkbox">Points &amp; More</label><label><input type="checkbox">Body Wires &amp; More</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Sabre</summary><label><input type="checkbox">Complete Sabres</label><label><input type="checkbox">Sabre Blades</label><label><input type="checkbox">Grips &amp; More</label><label><input type="checkbox">Guards &amp; More</label><label><input type="checkbox">Body Wires &amp; More</label></details>
+          <label class="leaf"><input type="checkbox">Plastic Foil</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Coaching</summary>
+          <label class="leaf"><input type="checkbox">Jackets</label>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Extremities Protectors</summary><label><input type="checkbox">Gloves</label><label><input type="checkbox">Arm Protectors</label><label><input type="checkbox">Leg Protectors</label></details>
+          <label class="leaf"><input type="checkbox">Masks</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Bags</summary>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Rollbags</summary><label><input type="checkbox">Classic Rollbags</label><label><input type="checkbox">Team Rollbags</label></details>
+          <label class="leaf"><input type="checkbox">Fencing Bags</label>
+          <label class="leaf"><input type="checkbox">Accessories</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Signaling &amp; Installations</summary>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Score Units &amp; Lights</summary><label><input type="checkbox">Signaling Units</label><label><input type="checkbox">Spectator Lights</label><label><input type="checkbox">Accessories &amp; Updates</label><label><input type="checkbox">Transport Cases</label></details>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Pistes &amp; Accessories</summary><label><input type="checkbox">Fencing Pistes</label><label><input type="checkbox">Accessories</label></details>
+          <label class="leaf"><input type="checkbox">Reels &amp; Accessories</label>
+          <label class="leaf"><input type="checkbox">Wireless Fencing</label>
+          <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Salles Installations</summary><label><input type="checkbox">Fixed Pistes &amp; Installations</label><label><input type="checkbox">Floor/Wall Boxes &amp; Accessories</label></details>
+          <label class="leaf"><input type="checkbox">Others</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Wheelchair Fencing</summary>
+          <label class="leaf"><input type="checkbox">Clothing</label>
+          <label class="leaf"><input type="checkbox">Devices &amp; Accessories</label>
+        </details>
+
+        <details><summary><input type="checkbox" onclick="event.stopPropagation()"> Repair &amp; Testing</summary>
+          <label class="leaf"><input type="checkbox">Testing Materials</label>
+          <label class="leaf"><input type="checkbox">Repair &amp; Tools</label>
+        </details>
+
+        <label class="leaf top"><input type="checkbox">Jewelry</label>
+      </div>
+
+      <div><h4>BRAND</h4><label class="leaf"><input type="checkbox" checked>Leon Paul</label><label class="leaf"><input type="checkbox">Nergini</label><label class="leaf"><input type="checkbox">Absolute</label><label class="leaf"><input type="checkbox">Allstar</label><label class="leaf"><input type="checkbox">PBT</label></div>
+      <div><h4>LEVEL</h4><label class="leaf"><input type="checkbox">Professional</label><label class="leaf"><input type="checkbox">Training</label></div>
+      <div><h4>AGE</h4><label class="leaf"><input type="checkbox">Adult</label><label class="leaf"><input type="checkbox">Child</label></div>
+      <div><h4>GENDER</h4><label class="leaf"><input type="checkbox">Men</label><label class="leaf"><input type="checkbox">Women</label></div>
+      <div><h4>PRICE</h4><div class="price-row"><input placeholder="Min"><input placeholder="Max"></div></div>
+    </div>
+    <div class="catalog-main">
+      <div class="catalog-bar"><span class="mono" style="font-size:11px;color:var(--ink-soft)">128 ITEMS</span><span style="font-size:12px;color:var(--ink-soft)">Sort: Popularity</span></div>
+      <div class="product-grid" id="productGrid">
+        <p class="bonus-note">Loading products from your catalog…</p>
+      </div>
+      <div class="product-grid" id="staticDemoGrid" style="display:none">
+
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+          <p class="brand">Leon Paul</p><p class="name">FIE epee blade</p><p class="price mono">€92.00</p>
+        </div>
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--gold)"><span class="dot" style="background:var(--gold)"></span>ON ORDER</span>
+          <p class="brand">Nergini</p><p class="name">800N jacket</p><p class="price mono">€312.00</p>
+        </div>
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+          <p class="brand">Absolute</p><p class="name">Foil mask 350N</p><p class="price mono">€78.00</p>
+        </div>
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+          <p class="brand">Allstar</p><p class="name">Sabre glove</p><p class="price mono">€45.00</p>
+        </div>
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--red)"><span class="dot" style="background:var(--red)"></span>OUT OF STOCK</span>
+          <p class="brand">PBT</p><p class="name">Training t-shirt</p><p class="price mono">€28.00</p>
+        </div>
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb"></div>
+          <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+          <p class="brand">Absolute</p><p class="name">Rollbag classic</p><p class="price mono">€165.00</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PDP ============ -->
+<section id="pdp" class="page">
+  <div class="pdp">
+    <div class="pdp-gallery">
+      <div class="pdp-main"></div>
+      <div class="pdp-thumbs"><div></div><div></div><div></div><div></div></div>
+    </div>
+    <div class="pdp-info">
+      <p class="brand">Nergini</p>
+      <h2>FIE 800N electric jacket</h2>
+      <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+      <p class="price">€312.00</p>
+      <p class="price-note">Club price applied</p>
+
+      <h4 style="font-size:12px;letter-spacing:0.05em;color:var(--ink-soft);margin:0 0 8px">SIZE</h4>
+      <div class="size-row">
+        <div class="size-box">S</div>
+        <div class="size-box sel">M</div>
+        <div class="size-box">L</div>
+        <div class="size-box">XL</div>
+      </div>
+      <p class="size-guide">Size guide</p>
+
+      <div class="pdp-cta">
+        <button class="btn btn-primary" onclick="showPage('cart', document.querySelector('[data-page=cart]'))">Add to cart</button>
+        <button class="wish-btn">&#9825;</button>
+      </div>
+
+      <div class="desc">
+        <h4>DESCRIPTION</h4>
+        <p>FIE-certified 800N electric jacket for foil and epee, reinforced underarm seams, adjustable side straps.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CART ============ -->
+<section id="cart" class="page">
+  <div class="cart">
+    <h1 class="disp">Your order</h1>
+
+    <div class="brand-group">
+      <div class="brand-group-head"><span class="name">Leon Paul</span><span class="ships-tag mono">SHIPS SEPARATELY</span></div>
+      <div class="line-item" data-unit="92">
+        <div class="line-thumb"></div>
+        <div class="info">
+          <p class="n">FIE epee blade</p>
+          <div class="qty-stepper">
+            <button type="button" onclick="changeQty(this,-1)">−</button>
+            <span class="qty-val">2</span>
+            <button type="button" onclick="changeQty(this,1)">+</button>
+          </div>
+        </div>
+        <span class="mono line-total">€184.00</span>
+      </div>
+    </div>
+
+    <div class="brand-group">
+      <div class="brand-group-head"><span class="name">Nergini</span><span class="ships-tag mono">SHIPS SEPARATELY</span></div>
+      <div class="line-item" data-unit="312">
+        <div class="line-thumb"></div>
+        <div class="info">
+          <p class="n">FIE 800N jacket, size M</p>
+          <div class="qty-stepper">
+            <button type="button" onclick="changeQty(this,-1)">−</button>
+            <span class="qty-val">1</span>
+            <button type="button" onclick="changeQty(this,1)">+</button>
+          </div>
+        </div>
+        <span class="mono line-total">€312.00</span>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-row"><span>Items from 2 brands</span><span class="mono" id="itemsTotal">€496.00</span></div>
+      <div class="summary-row"><span>Shipping</span><span>Calculated at checkout</span></div>
+      <div class="summary-total"><span class="disp">Total</span><span class="mono" id="grandTotal">€496.00</span></div>
+      <p class="summary-note">One payment covers both brands. Each ships and tracks its own part of the order.</p>
+      <button class="btn btn-red">Pay with Stripe</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ACCOUNT ============ -->
+<section id="account" class="page">
+  <div class="account">
+    <h1 class="disp">Account</h1>
+
+    <div class="account-grid">
+      <div class="account-col">
+
+        <div class="acc-card">
+          <h4>Contact info</h4>
+          <div class="acc-row"><span class="k">Account type</span><span class="v" id="accType">Buyer</span></div>
+          <div class="acc-row"><span class="k">Email</span><span class="v" id="accEmail">—</span></div>
+          <div class="acc-row"><span class="k">Registered</span><span class="v" id="accCreated">—</span></div>
+          <p class="bonus-note" style="margin-top:10px">Name, phone and delivery address fields are demo-only for now — connect a form + update on the profiles table to make them editable.</p>
+        </div>
+
+        <div class="acc-card">
+          <h4>Request a role change</h4>
+          <p class="bonus-note" style="color:var(--ink-soft);margin-bottom:12px">New accounts start as a retail Buyer. Club and Brand Manager access needs admin approval.</p>
+          <select id="roleRequestSelect" class="auth-input" style="margin-bottom:8px">
+            <option value="club">Club — wholesale pricing</option>
+            <option value="brand_manager">Brand Manager — edit a brand's catalog</option>
+          </select>
+          <input id="roleRequestName" class="auth-input" placeholder="Club name or brand name">
+          <button class="btn btn-primary acc-edit" onclick="submitRoleRequest()">Submit request</button>
+          <p id="roleRequestMsg" class="auth-msg"></p>
+        </div>
+
+        <div class="acc-card">
+          <h4>Documents</h4>
+          <div class="doc-row"><i class="fi fi-sr-picture"></i><span>Club logo</span><span class="doc-status">Uploaded</span></div>
+          <div class="doc-row"><i class="fi fi-sr-file"></i><span>Company registration</span><span class="doc-status">Uploaded</span></div>
+          <button class="btn btn-outline acc-edit">+ Add document</button>
+        </div>
+
+      </div>
+
+      <div class="account-col">
+
+        <div class="acc-card bonus-card">
+          <h4>Bonuses</h4>
+          <p class="bonus-amount mono">€146.20</p>
+          <p class="bonus-note">2% of every order value, credited after delivery and redeemable as a discount on your next order.</p>
+        </div>
+
+        <div class="acc-card">
+          <h4>Order history</h4>
+
+          <div class="order-row">
+            <div>
+              <p class="order-id mono">ORDER #FH-2094</p>
+              <p class="order-date">Placed 24 Jul 2026 · €496.00</p>
+            </div>
+            <div class="order-statuses">
+              <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>Leon Paul — Shipped</span>
+              <span class="status" style="color:var(--gold)"><span class="dot" style="background:var(--gold)"></span>Nergini — Processing</span>
+            </div>
+          </div>
+
+          <div class="order-row">
+            <div>
+              <p class="order-id mono">ORDER #FH-2071</p>
+              <p class="order-date">Placed 02 Jul 2026 · €212.00</p>
+            </div>
+            <div class="order-statuses">
+              <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>Absolute — Delivered</span>
+            </div>
+          </div>
+
+          <button class="btn btn-outline acc-edit">View all orders</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BRAND PAGE ============ -->
+<section id="brand" class="page">
+  <div class="brand-page">
+    <div class="brand-banner">
+      <div>
+        <p class="eyebrow mono">BRAND</p>
+        <h1 class="disp">Leon Paul</h1>
+        <p>Founded in London in 1919, Leon Paul makes competition-grade blades, electric jackets and masks trusted on FIE World Cup pistes.</p>
+      </div>
+    </div>
+    <div class="brand-cats">
+      <button class="btn btn-outline" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Clothing &amp; Footwear</button>
+      <button class="btn btn-outline" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Masks</button>
+      <button class="btn btn-outline" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Weapons</button>
+      <button class="btn btn-outline" onclick="showPage('catalog', document.querySelector('[data-page=catalog]'))">Bags</button>
+    </div>
+    <p class="section-label disp">Top products from Leon Paul</p>
+    <div class="product-grid">
+      <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+        <div class="thumb"></div>
+        <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+        <p class="brand">Leon Paul</p><p class="name">FIE epee blade</p><p class="price mono">€92.00</p>
+      </div>
+      <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+        <div class="thumb"></div>
+        <span class="status" style="color:var(--blue)"><span class="dot" style="background:var(--blue)"></span>IN STOCK</span>
+        <p class="brand">Leon Paul</p><p class="name">FIE 1600N foil mask</p><p class="price mono">€138.00</p>
+      </div>
+      <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+        <div class="thumb"></div>
+        <span class="status" style="color:var(--gold)"><span class="dot" style="background:var(--gold)"></span>ON ORDER</span>
+        <p class="brand">Leon Paul</p><p class="name">Classic rollbag</p><p class="price mono">€165.00</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BRAND MANAGER DASHBOARD ============ -->
+<section id="brandmanager" class="page">
+  <div class="dash">
+    <p class="role-banner mono">BRAND MANAGER VIEW · LEON PAUL</p>
+    <h1 class="disp">Brand dashboard</h1>
+
+    <div class="dash-grid">
+      <div class="acc-card">
+        <h4>Catalog</h4>
+        <div class="doc-row"><span>FIE epee blade</span><span class="doc-status">In stock</span><button class="btn btn-outline acc-edit" style="margin:0;padding:6px 12px">Edit</button></div>
+        <div class="doc-row"><span>FIE 1600N foil mask</span><span class="doc-status">In stock</span><button class="btn btn-outline acc-edit" style="margin:0;padding:6px 12px">Edit</button></div>
+        <div class="doc-row"><span>Classic rollbag</span><span class="doc-status" style="color:var(--gold);background:var(--gold-bg)">On order</span><button class="btn btn-outline acc-edit" style="margin:0;padding:6px 12px">Edit</button></div>
+        <button class="btn btn-primary acc-edit">Bulk upload catalog (CSV / XLSX)</button>
+      </div>
+
+      <div class="acc-col-stack">
+        <div class="acc-card">
+          <h4>Brand banner</h4>
+          <div class="thumb" style="aspect-ratio:16/6;margin-bottom:12px"></div>
+          <button class="btn btn-outline acc-edit">Replace banner</button>
+        </div>
+        <div class="acc-card">
+          <h4>Orders containing your items</h4>
+          <div class="order-row"><p class="order-id mono">ORDER #FH-2094</p><p class="order-date">1 item · Awaiting shipment</p></div>
+          <div class="order-row"><p class="order-id mono">ORDER #FH-2071</p><p class="order-date">2 items · Shipped</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADMIN DASHBOARD ============ -->
+<section id="admin" class="page">
+  <div class="dash">
+    <p class="role-banner mono" style="color:var(--red)">ADMIN VIEW</p>
+    <h1 class="disp">Admin dashboard</h1>
+
+    <div class="dash-grid">
+      <div class="acc-card">
+        <h4>Pending verifications</h4>
+        <div id="pendingRequests"><p class="bonus-note">Loading…</p></div>
+        <p class="bonus-note" style="margin-top:10px">This list is real — it reads from the <span class="mono">role_requests</span> table. Approve updates the person's role instantly.</p>
+      </div>
+
+      <div class="acc-col-stack">
+        <div class="acc-card">
+          <h4>Catalog &amp; banners</h4>
+          <p class="bonus-note" style="color:var(--ink-soft)">Full edit access across all brands.</p>
+          <button class="btn btn-outline acc-edit">Manage full catalog</button>
+        </div>
+        <div class="acc-card">
+          <h4>All orders</h4>
+          <div class="order-row"><p class="order-id mono">128 orders this month</p><p class="order-date">€41,280 processed via Stripe</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUTH MODAL ============ -->
+<div id="authOverlay" class="auth-overlay" onclick="closeAuthModal(event)">
+  <div class="auth-modal" onclick="event.stopPropagation()">
+    <div class="auth-tabs">
+      <span id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Log in</span>
+      <span id="tabSignup" class="auth-tab" onclick="switchAuthTab('signup')">Sign up</span>
+    </div>
+
+    <div id="loginForm">
+      <input id="loginEmail" type="email" placeholder="Email" class="auth-input">
+      <input id="loginPassword" type="password" placeholder="Password" class="auth-input">
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Log in</button>
+      <p id="loginMsg" class="auth-msg"></p>
+    </div>
+
+    <div id="signupForm" style="display:none">
+      <input id="signupEmail" type="email" placeholder="Email" class="auth-input">
+      <input id="signupPassword" type="password" placeholder="Password (min 6 characters)" class="auth-input">
+      <button class="btn btn-primary" style="width:100%" onclick="doSignup()">Create account</button>
+      <p class="auth-note">Every new account starts as a retail Buyer. To get Club or Brand Manager access, request it from your Account page after signing up — an admin will approve it.</p>
+      <p id="signupMsg" class="auth-msg"></p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Fencing Hub — prototype layout · Home · Catalog · Product · Cart · Checkout · Order history · Account
+</footer>
+
+<script>
+  // ============================================================
+  // SUPABASE CONFIG — fill these in with your own project values
+  // Supabase dashboard → Project Settings → Data API
+  // ============================================================
+  const SUPABASE_URL = 'https://orfaydjpzgjupfuxlpro.supabase.co';       // e.g. https://xyzcompany.supabase.co
+  const SUPABASE_ANON_KEY = 'sb_publishable_dhM9gPA9y2uiQSuPj2Z14g_d1SYCSOS';
+  const ADMIN_EMAIL = 'alenaa22204@gmail.com';
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let currentUser = null;
+  let currentProfile = null;
+
+  // ---- Auth modal ----
+  function handleAccountClick(){
+    if(currentUser){
+      showPage('account', document.querySelector('[data-page=account]'));
+    } else {
+      document.getElementById('authOverlay').classList.add('open');
+    }
+  }
+  function closeAuthModal(e){ if(e.target.id === 'authOverlay') e.currentTarget.classList.remove('open'); }
+  function switchAuthTab(tab){
+    document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+    document.getElementById('tabSignup').classList.toggle('active', tab==='signup');
+    document.getElementById('loginForm').style.display = tab==='login' ? 'block' : 'none';
+    document.getElementById('signupForm').style.display = tab==='signup' ? 'block' : 'none';
+  }
+
+  async function doSignup(){
+    const email = document.getElementById('signupEmail').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    const msg = document.getElementById('signupMsg');
+    msg.className = 'auth-msg'; msg.textContent = 'Creating account…';
+    const { error } = await sb.auth.signUp({ email, password });
+    if(error){ msg.className = 'auth-msg error'; msg.textContent = error.message; return; }
+    msg.className = 'auth-msg ok';
+    msg.textContent = 'Account created as Buyer. Check your email to confirm, then log in.';
+  }
+
+  async function doLogin(){
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const msg = document.getElementById('loginMsg');
+    msg.className = 'auth-msg'; msg.textContent = 'Signing in…';
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if(error){ msg.className = 'auth-msg error'; msg.textContent = error.message; return; }
+    document.getElementById('authOverlay').classList.remove('open');
+    await refreshSession();
+  }
+
+  async function doLogout(){
+    await sb.auth.signOut();
+    await refreshSession();
+    showPage('home', document.querySelector('[data-page=home]'));
+  }
+
+  async function refreshSession(){
+    const { data: { user } } = await sb.auth.getUser();
+    currentUser = user;
+    const bar = document.getElementById('sessionBar');
+    if(!user){
+      bar.style.display = 'none';
+      currentProfile = null;
+      return;
+    }
+    const { data: profile } = await sb.from('profiles').select('*').eq('id', user.id).single();
+    currentProfile = profile;
+    bar.style.display = 'block';
+    document.getElementById('sessionEmail').textContent = user.email;
+    document.getElementById('sessionRole').textContent = profile ? profile.role : '…';
+    document.getElementById('accEmail').textContent = user.email;
+    document.getElementById('accType').textContent = profile ? profile.role : '—';
+    document.getElementById('accCreated').textContent = profile ? new Date(profile.created_at).toLocaleDateString() : '—';
+    if(profile && profile.email === ADMIN_EMAIL){ loadPendingRequests(); }
+  }
+
+  // ---- Role requests ----
+  async function submitRoleRequest(){
+    const msg = document.getElementById('roleRequestMsg');
+    if(!currentUser){ msg.className='auth-msg error'; msg.textContent='Log in first.'; return; }
+    const requested_role = document.getElementById('roleRequestSelect').value;
+    const club_or_brand_name = document.getElementById('roleRequestName').value.trim();
+    const { error } = await sb.from('role_requests').insert({ user_id: currentUser.id, requested_role, club_or_brand_name });
+    msg.className = error ? 'auth-msg error' : 'auth-msg ok';
+    msg.textContent = error ? error.message : 'Request sent — an admin will review it.';
+  }
+
+  async function loadPendingRequests(){
+    const box = document.getElementById('pendingRequests');
+    if(!box) return;
+    const { data, error } = await sb.from('role_requests').select('*, profiles!role_requests_user_id_fkey(email)').eq('status','pending');
+    if(error){ box.innerHTML = '<p class="bonus-note">'+error.message+'</p>'; return; }
+    if(!data || data.length === 0){ box.innerHTML = '<p class="bonus-note">No pending requests.</p>'; return; }
+    box.innerHTML = data.map(r => `
+      <div class="doc-row">
+        <i class="fi fi-sr-shield-check"></i>
+        <span>${r.profiles ? r.profiles.email : r.user_id} — ${r.requested_role}${r.club_or_brand_name ? ' ('+r.club_or_brand_name+')' : ''}</span>
+        <button class="btn btn-primary acc-edit" style="margin:0;padding:6px 14px" onclick="approveRequest('${r.id}','${r.user_id}','${r.requested_role}')">Approve</button>
+      </div>`).join('');
+  }
+
+  async function approveRequest(requestId, userId, role){
+    await sb.from('profiles').update({ role }).eq('id', userId);
+    await sb.from('role_requests').update({ status: 'approved' }).eq('id', requestId);
+    loadPendingRequests();
+  }
+
+  // ---- Catalog: load real products from Supabase ----
+  async function loadProducts(){
+    const grid = document.getElementById('productGrid');
+    const { data, error } = await sb.from('products').select('*').limit(60);
+    if(error){ grid.innerHTML = '<p class="bonus-note">Could not load products: '+error.message+'</p>'; return; }
+    if(!data || data.length === 0){
+      grid.innerHTML = '<p class="bonus-note">No products yet — import your spreadsheet into the products table in Supabase.</p>';
+      return;
+    }
+    const isClub = currentProfile && ['club','brand_manager','admin'].includes(currentProfile.role);
+    grid.innerHTML = data.map(p => {
+      const price = isClub && p.price_club ? p.price_club : p.price_retail;
+      const inStock = (p.stock || 0) > 0;
+      const img = p.img_1 ? `background-image:url('${p.img_1}');background-size:cover;background-position:center` : '';
+      return `
+        <div class="card" onclick="showPage('pdp', document.querySelector('[data-page=pdp]'))">
+          <div class="thumb" style="${img}"></div>
+          <span class="status" style="color:${inStock ? 'var(--blue)' : 'var(--red)'}">
+            <span class="dot" style="background:${inStock ? 'var(--blue)' : 'var(--red)'}"></span>${inStock ? 'IN STOCK' : 'OUT OF STOCK'}
+          </span>
+          <p class="brand">${p.brand || ''}</p>
+          <p class="name">${p.name || ''}</p>
+          <p class="price mono">€${price != null ? Number(price).toFixed(2) : '—'}</p>
+        </div>`;
+    }).join('');
+  }
+
+  sb.auth.onAuthStateChange((_event, _session) => { refreshSession(); });
+  document.addEventListener('DOMContentLoaded', () => { refreshSession(); loadProducts(); });
+
+  function showPage(id, navEl){
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.navlink').forEach(n => n.classList.remove('active'));
+    if(navEl) navEl.classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function changeQty(btn, delta){
+    const item = btn.closest('.line-item');
+    const valEl = item.querySelector('.qty-val');
+    let qty = parseInt(valEl.textContent, 10) + delta;
+    if(qty < 1) qty = 1;
+    valEl.textContent = qty;
+    const unit = parseFloat(item.dataset.unit);
+    item.querySelector('.line-total').textContent = '€' + (unit * qty).toFixed(2);
+    recalcCartSummary();
+  }
+  function recalcCartSummary(){
+    let total = 0;
+    document.querySelectorAll('#cart .line-item').forEach(li => {
+      total += parseFloat(li.dataset.unit) * parseInt(li.querySelector('.qty-val').textContent, 10);
+    });
+    document.getElementById('itemsTotal').textContent = '€' + total.toFixed(2);
+    document.getElementById('grandTotal').textContent = '€' + total.toFixed(2);
+  }
+
+  function toggleRoleMenu(e){
+    e.stopPropagation();
+    document.getElementById('roleMenu').classList.toggle('open');
+  }
+  document.addEventListener('click', () => document.getElementById('roleMenu').classList.remove('open'));
+
+  function toggleLangMenu(e){
+    e.stopPropagation();
+    document.getElementById('langMenu').classList.toggle('open');
+  }
+  function setLanguage(code, flagEmoji, el){
+    document.querySelectorAll('.lang-opt').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('flagTrigger').textContent = flagEmoji;
+    document.getElementById('langMenu').classList.remove('open');
+    // In production: reload copy from the matching locale bundle (EN / FR / IT / ES)
+  }
+  document.addEventListener('click', () => document.getElementById('langMenu').classList.remove('open'));
+</script>
+
+</body>
+</html>
